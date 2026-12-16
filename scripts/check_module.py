@@ -14,7 +14,7 @@ ENTRY = "main.js"
 MANIFEST_BYTES = 64 << 10
 ENTRY_BYTES = 4 << 20
 LINE_CHARS = 1000
-API_VERSIONS = (1, 2)
+API_VERSIONS = (1, 2, 3)
 DYNAMIC_HOST_MODES = ("discovered", "script")
 DYNAMIC_HOST_MAX = 8
 ID_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
@@ -24,9 +24,12 @@ CATEGORIES = (
     "novel", "live", "audio", "service", "other",
 )
 CAPABILITIES = {
+    "live",
     "search", "account", "suggestions", "recommendations", "danmaku", "devices",
     "rankings", "seasons", "cover", "coverDecrypt", "metadata", "catalogState", "mediaAuth",
+    "comic", "novel", "library",
 }
+LIBRARY_KIND_LIMIT = 16
 
 
 def string_list(value) -> bool:
@@ -135,7 +138,7 @@ def dynamic_hosts_problems(manifest: dict) -> list[str]:
     return errors
 
 
-def manifest_problems(manifest: dict, repo: str | None, tag: str | None) -> list[str]:
+def manifest_problems(manifest: dict, repo: str | None, tag: str | None, tag_must_match: bool = True) -> list[str]:
     errors = []
     module_id = manifest.get("id")
     if not isinstance(module_id, str) or not ID_PATTERN.match(module_id):
@@ -147,7 +150,7 @@ def manifest_problems(manifest: dict, repo: str | None, tag: str | None) -> list
     version = manifest.get("version")
     if not isinstance(version, str) or not VERSION_PATTERN.match(version):
         errors.append("version 须为“主版本.次版本.修订号”，例如 1.0.0")
-    elif tag is not None and tag != "v" + version:
+    elif tag is not None and tag_must_match and tag != "v" + version:
         errors.append(f"标签 {tag} 须为 v{version}")
     if not isinstance(manifest.get("description", ""), str):
         errors.append("description 须为字符串")
@@ -175,6 +178,29 @@ def manifest_problems(manifest: dict, repo: str | None, tag: str | None) -> list
             errors.append(f"未知的能力 {name}")
     if "coverDecrypt" in capabilities and api != 2:
         errors.append("coverDecrypt 能力需要 api 为 2")
+    for field in ("comic", "novel"):
+        if field in manifest and not isinstance(manifest[field], bool):
+            errors.append(f"{field} 须为 true 或 false")
+        elif manifest.get(field) is True and field not in capabilities:
+            errors.append(f"声明 {field} 时须同时声明 {field} 能力")
+    if manifest.get("comic") is True and manifest.get("novel") is True:
+        errors.append("comic 与 novel 不能同时声明")
+    kinds = manifest.get("libraryKinds", [])
+    if not isinstance(kinds, list):
+        errors.append("libraryKinds 须为数组")
+        kinds = []
+    if len(kinds) > LIBRARY_KIND_LIMIT:
+        errors.append(f"libraryKinds 最多 {LIBRARY_KIND_LIMIT} 个")
+    if kinds and "library" not in capabilities:
+        errors.append("声明 libraryKinds 时须同时声明 library 能力")
+    seen_kinds = set()
+    for kind in kinds:
+        if not isinstance(kind, dict) or not isinstance(kind.get("id"), str) or not kind["id"].strip() \
+                or not isinstance(kind.get("name"), str) or not kind["name"].strip() \
+                or not isinstance(kind.get("style", ""), str) or kind["id"] in seen_kinds:
+            errors.append("libraryKinds 的每一项须有 id 和 name，且 id 不重复")
+            break
+        seen_kinds.add(kind["id"])
     paths = manifest.get("mediaAuthPaths", [])
     if string_list(paths):
         if ("mediaAuth" in capabilities) != bool(paths):
@@ -211,7 +237,8 @@ def code_problems(text: str) -> list[str]:
     return errors
 
 
-def problems(manifest_raw: bytes, code_raw: bytes, repo: str | None = None, tag: str | None = None) -> list[str]:
+def problems(manifest_raw: bytes, code_raw: bytes, repo: str | None = None, tag: str | None = None,
+             tag_must_match: bool = True) -> list[str]:
     errors = []
     if len(manifest_raw) > MANIFEST_BYTES:
         errors.append(f"{MANIFEST} 超过 {MANIFEST_BYTES >> 10} KB")
@@ -223,7 +250,7 @@ def problems(manifest_raw: bytes, code_raw: bytes, repo: str | None = None, tag:
         return errors + [f"{MANIFEST} 无法解析：{error}"]
     if not isinstance(manifest, dict):
         return errors + [f"{MANIFEST} 须为对象"]
-    errors += manifest_problems(manifest, repo, tag)
+    errors += manifest_problems(manifest, repo, tag, tag_must_match)
     try:
         text = code_raw.decode("utf-8")
     except UnicodeDecodeError:
