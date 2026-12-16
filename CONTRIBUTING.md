@@ -1,8 +1,8 @@
 # 参与贡献
 
-guoapp-modules 里每个仓库是 [guoapp](https://github.com/Xanerix/guoapp) 的一个站源模块。清单字段、导出函数和宿主接口见 guoapp 开发指南的[「站源模块」](https://github.com/Xanerix/guoapp/blob/main/DEVELOPMENT.md#站源模块)。
+这些仓库是 [guoapp](https://github.com/zhao-zg/guoapp) 的站源模块。清单字段、导出函数和宿主接口见 guoapp 开发指南的[「站源模块」](https://github.com/zhao-zg/guoapp/blob/main/DEVELOPMENT.md#站源模块)。
 
-组织内所有仓库以 GPL-3.0 许可发布，提交的代码同样按 GPL-3.0 授权。
+这些模块仓库以 GPL-3.0 许可发布，提交的代码同样按 GPL-3.0 授权。
 
 ## 改进已有模块
 
@@ -14,12 +14,12 @@ fork 对应的模块仓库，改好后提 PR。CI 会校验清单格式、`main.
 
 ## 新增模块
 
-1. 用 [template](https://github.com/guoapp-modules/template) 在自己的账号下新建仓库，仓库名就是模块标识。
+1. 用 [template](https://github.com/zhao-zg/template) 在自己的账号下新建仓库，仓库名就是模块标识。
 2. 按模板说明写好模块，改 `version` 并打 `v<版本号>` 标签推送，CI 会发布 Release。
-3. 要上架应用内的模块商店（我的 › 模块 › 在线仓库），就在 [index](https://github.com/guoapp-modules/index) 开 issue 申请。审核通过后，仓库会转进 guoapp-modules 组织再上架，流程和要求见那里的说明。未上架的模块也可以用 Release 里的 zip 手动安装。
+3. 要上架应用内的模块商店（我的 › 模块 › 在线仓库），就在 [index](https://github.com/zhao-zg/index) 开 issue 申请，审核通过后加入索引上架，流程和要求见那里的说明。未上架的模块也可以用 Release 里的 zip 手动安装。
 
-转入组织后，你仍是仓库的协作者，提交记录照旧保留。之后的改动和改进已有模块一样，从你的 fork 提 PR，维护者合并后发版。
+上架后，模块仓库仍归你所有，你仍是维护者，提交记录照旧保留。其他贡献者改进模块时，从自己的 fork 提 PR，维护者合并后发版。
 
 ## 宿主接口
 
-模块需要宿主提供新的接口或能力时，请向 [guoapp](https://github.com/Xanerix/guoapp) 提 issue 或 PR。
+模块需要宿主提供新的接口或能力时，请向 [guoapp](https://github.com/zhao-zg/guoapp) 提 issue 或 PR。

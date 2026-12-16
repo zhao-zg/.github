@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: guoapp-modules/.github
+          repository: zhao-zg/.github
           path: .module-ci
       - name: 校验
         env:
